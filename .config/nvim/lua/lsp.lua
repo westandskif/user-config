@@ -81,50 +81,39 @@ local on_init = function(client, initialization_result)
   end
 end
 
-local on_attach = function(client, bufnr)
-  local function buf_set_keymap(...) vim.api.nvim_buf_set_keymap(bufnr, ...) end
-
-  -- Mappings.
-  local opts = { noremap=true, silent=true }
-
-  -- See `:help vim.lsp.*` for documentation on any of the below functions
-  buf_set_keymap('n', 'gd', '<Cmd>lua vim.lsp.buf.definition()<CR>', opts)
-  buf_set_keymap('n', 'K', '<Cmd>lua vim.lsp.buf.hover()<CR>', opts)
-  -- buf_set_keymap('n', 'gD', '<Cmd>lua vim.lsp.buf.declaration()<CR>', opts)
-  -- buf_set_keymap('n', '<space>e', '<cmd>lua vim.lsp.diagnostic.show_line_diagnostics()<CR>', opts)
-  -- buf_set_keymap('n', '<space>lmq', '<cmd>lua vim.lsp.diagnostic.set_loclist()<CR>', opts)
-  -- buf_set_keymap("n", "<space>f", "<cmd>lua vim.lsp.buf.formatting()<CR>", opts)
-  buf_set_keymap('n', 'gi', '<cmd>lua vim.lsp.buf.implementation()<CR>', opts)
-  buf_set_keymap('n', '<C-k>', '<cmd>lua vim.lsp.buf.signature_help()<CR>', opts)
-  -- buf_set_keymap('n', '<space>wa', '<cmd>lua vim.lsp.buf.add_workspace_folder()<CR>', opts)
-  -- buf_set_keymap('n', '<space>wr', '<cmd>lua vim.lsp.buf.remove_workspace_folder()<CR>', opts)
-  -- buf_set_keymap('n', '<space>wl', '<cmd>lua print(vim.inspect(vim.lsp.buf.list_workspace_folders()))<CR>', opts)
-  -- buf_set_keymap('n', '<space>D', '<cmd>lua vim.lsp.buf.type_definition()<CR>', opts)
-  buf_set_keymap('n', '<space>rn', '<cmd>lua vim.lsp.buf.rename()<CR>', opts)
-  -- buf_set_keymap('n', '<space>ca', '<cmd>lua vim.lsp.buf.code_action()<CR>', opts)
-  -- buf_set_keymap('n', 'gr', '<cmd>lua vim.lsp.buf.references()<CR>', opts)
-  -- buf_set_keymap('n', '[d', '<cmd>lua vim.lsp.diagnostic.goto_prev()<CR>', opts)
-  -- buf_set_keymap('n', ']d', '<cmd>lua vim.lsp.diagnostic.goto_next()<CR>', opts)
+local function on_attach(_, bufnr)
+  local opts = { buffer = bufnr, silent = true }
+  vim.keymap.set("n", "gd", vim.lsp.buf.definition, opts)
+  vim.keymap.set("n", "K", vim.lsp.buf.hover, opts)
+  vim.keymap.set("n", "gi", vim.lsp.buf.implementation, opts)
+  vim.keymap.set("n", "<C-k>", vim.lsp.buf.signature_help, opts)
+  vim.keymap.set("n", "<leader>rn", "<cmd>lua vim.lsp.buf.rename()<CR>", opts)
 end
 
 -- PYTHON
--- available settings at https://github.com/python-lsp/python-lsp-server/blob/develop/pylsp/config/schema.json
-vim.lsp.config('pylsp', {
-    on_init = on_init,
-    on_attach = on_attach,
-    settings = {
-        pylsp = {
-            plugins = {
-                pycodestyle = { enabled = false },
-                pylint = { enabled = false },
-                yapf = { enabled = false },
-                pyflakes = { enabled = false },
-                mccabe = { enabled = false },
+-- NVIM_PY_LSP=zuban nvim ... to try zuban instead of pylsp
+if vim.env.NVIM_PY_LSP == 'zuban' then
+    vim.lsp.config('zuban', { on_init = on_init, on_attach = on_attach })
+    vim.lsp.enable('zuban')
+else
+    -- available settings at https://github.com/python-lsp/python-lsp-server/blob/develop/pylsp/config/schema.json
+    vim.lsp.config('pylsp', {
+        on_init = on_init,
+        on_attach = on_attach,
+        settings = {
+            pylsp = {
+                plugins = {
+                    pycodestyle = { enabled = false },
+                    pylint = { enabled = false },
+                    yapf = { enabled = false },
+                    pyflakes = { enabled = false },
+                    mccabe = { enabled = false },
+                }
             }
         }
-    }
-})
-vim.lsp.enable('pylsp')
+    })
+    vim.lsp.enable('pylsp')
+end
 
 -- RUST
 vim.lsp.config('rust_analyzer', {
@@ -154,9 +143,3 @@ vim.lsp.config('ccls', {
     capabilities = capabilities,
 })
 vim.lsp.enable('ccls')
-
-vim.api.nvim_create_user_command('LspRestart', function()
-  for _, client in ipairs(vim.lsp.get_clients()) do
-    client:stop()
-  end
-end, {})

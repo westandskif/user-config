@@ -30,6 +30,7 @@ require("lazy").setup({
   -- Git
   { "tpope/vim-fugitive" },
   { "junegunn/gv.vim" },
+  { "sindrets/diffview.nvim" },
 
   -- Statusline
   {
@@ -42,16 +43,15 @@ require("lazy").setup({
     "nvim-treesitter/nvim-treesitter",
     build = ":TSUpdate",
     config = function()
-      require("nvim-treesitter").setup({
-        ensure_installed = { "vim", "vimdoc", "rust", "python", "lua" },
-      })
-      -- Enable treesitter highlighting and indentation
+      -- Neovim bundles the Lua, Vim and Vimdoc parsers.
+      require("nvim-treesitter").install({ "rust", "python" })
       vim.api.nvim_create_autocmd("FileType", {
-        callback = function()
-          pcall(vim.treesitter.start)
-          pcall(function()
-            vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
-          end)
+        callback = function(args)
+          if not pcall(vim.treesitter.start, args.buf) then return end
+          local lang = vim.treesitter.get_parser(args.buf):lang()
+          if vim.treesitter.query.get(lang, "indents") then
+            vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+          end
         end,
       })
     end,

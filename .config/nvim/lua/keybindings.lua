@@ -1,429 +1,216 @@
--- Put this in your init.lua (or in lua/keymaps.lua and `require("keymaps")`)
-
--- ========== LEADER ==========
-vim.g.mapleader = " "
-vim.g.maplocalleader = " "
-
--- small helpers
 local map = vim.keymap.set
-local function t(keys) return vim.api.nvim_replace_termcodes(keys, true, false, true) end
-local function feed(keys, mode) vim.api.nvim_feedkeys(t(keys), mode or "n", false) end
+local silent = { silent = true }
 
--- ========== GENERAL ==========
-map("n", "<Esc>", function()
-  -- equivalent to: :let @/=""
-  vim.fn.setreg("/", "")
-end, { silent = true, noremap = true })
-
+map("n", "<Esc>", function() vim.fn.setreg("/", "") end, silent)
 for _, lhs in ipairs({ "jk", "Jk", "jK", "JK" }) do
-  map("i", lhs, "<Esc>", { noremap = true })
+  map("i", lhs, "<Esc>")
+end
+map("t", "jk", [[<C-\><C-n>]])
+map("i", "0P", "<C-r>0")
+map("n", "<Up>", "Nzz")
+map("n", "<Down>", "nzz")
+map({ "o", "x" }, "il", ":<C-u>normal! _vg_<CR>", silent)
+map("x", "P", '"0p')
+
+for i, rhs in ipairs({ "<C-y>", "<C-e>", "<C-u>", "<C-d>", "zH", "zL" }) do
+  map({ "n", "x" }, "<F" .. i .. ">", rhs)
+end
+map("n", "<F7>", "<cmd>normal! zszH<CR>", silent)
+
+for _, name in ipairs({ "W", "Q", "Wq" }) do
+  vim.api.nvim_create_user_command(name, name:lower(), {})
 end
 
-map("t", "jk", [[<C-\><C-n>]], { noremap = true })
-map("i", "0P", "<C-r>0", { noremap = true })
-
-map("n", "gd", function() vim.lsp.buf.definition() end, { silent = true, noremap = true })
-
-map("n", "<Up>", "Nzz", { noremap = true })
-map("n", "<Down>", "nzz", { noremap = true })
-
--- "inner line" textobject
-map({ "o", "x" }, "il", ":<C-u>normal! _vg_<CR>", { silent = true, noremap = true })
-
--- paste from yank register 0 in visual
-map("x", "P", '"0p', { noremap = true })
-
--- function keys
-map("n", "<F1>", "<C-y>", { noremap = true })
-map("n", "<F2>", "<C-e>", { noremap = true })
-map("n", "<F3>", "<C-u>", { noremap = true })
-map("n", "<F4>", "<C-d>", { noremap = true })
-map("n", "<F5>", "zH", { noremap = true })
-map("n", "<F6>", "zL", { noremap = true })
-map("n", "<F7>", ":normal! zszH<CR>", { noremap = true, silent = true })
-
-map("x", "<F1>", "<C-y>", { noremap = true })
-map("x", "<F2>", "<C-e>", { noremap = true })
-map("x", "<F3>", "<C-u>", { noremap = true })
-map("x", "<F4>", "<C-d>", { noremap = true })
-map("x", "<F5>", "zH", { noremap = true })
-map("x", "<F6>", "zL", { noremap = true })
-
--- commands: W/Q/Wq
-vim.api.nvim_create_user_command("W", function() vim.cmd("w") end, {})
-vim.api.nvim_create_user_command("Q", function() vim.cmd("q") end, {})
-vim.api.nvim_create_user_command("Wq", function() vim.cmd("wq") end, {})
-
--- move between windows
-map("n", "gh", "<C-w>h", { noremap = true })
-map("n", "gl", "<C-w>l", { noremap = true })
-map("n", "gj", "<C-w>j", { noremap = true })
-map("n", "gk", "<C-w>k", { noremap = true })
-
-map("n", "gH", "mW<C-w>h`Wzz", { noremap = true })
-map("n", "gL", "mW<C-w>l`Wzz", { noremap = true })
-map("n", "gJ", "mW<C-w>j`Wzz", { noremap = true })
-map("n", "gK", "mW<C-w>k`Wzz", { noremap = true })
-
--- netrw mappings (buffer-local)
-local netrw_grp = vim.api.nvim_create_augroup("netrw_mapping", { clear = true })
+-- Window navigation, including netrw's buffer-local overrides.
+local directions = { "h", "j", "k", "l" }
+for _, dir in ipairs(directions) do
+  map("n", "g" .. dir, "<C-w>" .. dir)
+  map("n", "g" .. dir:upper(), "mW<C-w>" .. dir .. "`Wzz")
+end
 vim.api.nvim_create_autocmd("FileType", {
-  group = netrw_grp,
   pattern = "netrw",
   callback = function(args)
-    local b = args.buf
-    map("n", "gh", "<C-w>h", { buffer = b, noremap = true })
-    map("n", "gl", "<C-w>l", { buffer = b, noremap = true })
-    map("n", "gj", "<C-w>j", { buffer = b, noremap = true })
-    map("n", "gk", "<C-w>k", { buffer = b, noremap = true })
-    -- <Plug> mappings must be remappable
-    map("n", "-", "<Plug>NetrwBrowseUpDir", { buffer = b, remap = true })
+    for _, dir in ipairs(directions) do
+      map("n", "g" .. dir, "<C-w>" .. dir, { buffer = args.buf })
+    end
+    map("n", "-", "<Plug>NetrwBrowseUpDir", { buffer = args.buf, remap = true })
   end,
 })
 
--- ========== WHICH-KEY (vim-which-key plugin style) ==========
--- NOTE: This matches your Vimscript style (liuchengxu/vim-which-key).
--- If you're actually using folke/which-key.nvim, this section would be different.
-vim.g.which_key_map = {}
-
-vim.g.which_key_map.v = {
-  name = "☰ NVIM",
-  e = "Edit configs",
-  s = "Source configs",
-  q = "Quit",
-  C = "Cache session",
-  u = "Quit and make session",
-  R = "Restore session",
+-- vim-which-key can parse command mappings, but needs the actual Lua callbacks.
+local normal = {
+  v = { name = "☰ NVIM" },
+  m = { name = "☰ MODE" },
+  q = { name = "☰ QUICKFIX / LOCLIST" },
+  t = { name = "☰ TAB" },
+  j = { name = "☰ JUMP" },
+  s = { name = "☰ SEARCH" },
+  l = {
+    name = "☰ LANGUAGE",
+    m = { name = "☰ Lint", q = "Ruff", a = "mypy" },
+    a = { name = "☰ Add", i = "Import" },
+    f = { name = "☰ Fix" },
+  },
+  b = { name = "☰ BUFFERS" },
+  c = { name = "☰ COMMANDS" },
 }
+local visual = {}
 
-map("n", "<leader>ve", "<cmd>tabnew ~/.config/nvim/lua<CR>", { noremap = true, silent = true })
-map("n", "<leader>vs", "<cmd>source ~/.config/nvim/init.vim<CR>", { noremap = true, silent = true })
-map("n", "<leader>vc", "<cmd>mksession! .s.vim<CR>", { noremap = true, silent = true })
-map("n", "<leader>vq", "<cmd>mksession! .s.vim<CR><cmd>qa<CR>", { noremap = true, silent = true })
-map("n", "<leader>vr", "<cmd>source .s.vim<CR>", { noremap = true, silent = true })
-
-vim.g.which_key_map.m = { name = "☰ MODE", t = "toggle tabbar", c = "toggle context" }
-map("n", "<leader>mt", "<cmd>TagbarToggle<CR>", { noremap = true, silent = true })
-map("n", "<leader>mc", "<cmd>ContextToggle<CR>", { noremap = true, silent = true })
-
--- ========== QUICKFIX / LOCLIST helpers ==========
-local function is_loclist_open()
-  for _, win in ipairs(vim.fn.getwininfo()) do
-    if win.quickfix == 1 and win.loclist == 1 then
-      return true
+local function leader(keys, label, action, also_visual)
+  local entry = type(action) == "function" and { action, label } or label
+  local group = normal
+  local visual_group = also_visual and visual
+  for key in keys:sub(1, -2):gmatch(".") do
+    group = group[key]
+    if visual_group then
+      visual_group[key] = visual_group[key] or { name = group.name }
+      visual_group = visual_group[key]
     end
   end
-  return false
+  local key = keys:sub(-1)
+  group[key] = entry
+  if visual_group then visual_group[key] = entry end
+  map(also_visual and { "n", "x" } or "n", "<leader>" .. keys, action, silent)
 end
 
-local function populate_qf(cmd)
-  vim.fn.setqflist({}, " ", { lines = vim.fn.systemlist(cmd), efm = "%f" })
-  vim.cmd("copen")
+leader("ve", "Edit configs", "<cmd>tabnew ~/.config/nvim/lua<CR>")
+leader("vs", "Restart Neovim", "<cmd>restart<CR>")
+leader("vc", "Save session", "<cmd>mksession! .s.vim<CR>")
+leader("vq", "Save session and quit", "<cmd>mksession! .s.vim<CR><cmd>qa<CR>")
+leader("vr", "Restore session", "<cmd>source .s.vim<CR>")
+leader("mt", "Toggle Tagbar", "<cmd>TagbarToggle<CR>")
+
+-- Prefer the current window's location list only while it is open.
+local function list_command(loc, quickfix)
+  local open = vim.fn.getloclist(0, { winid = 0 }).winid ~= 0
+  vim.cmd(open and loc or quickfix)
+end
+
+leader("qr", "Reset diagnostics and clear quickfix", function()
+  vim.diagnostic.reset()
+  vim.fn.setqflist({})
+end)
+leader("qd", "Diagnostics to location list", vim.diagnostic.setloclist)
+leader("qC", "Copy location list to quickfix", function()
+  vim.fn.setqflist(vim.fn.getloclist(0))
+  vim.cmd.lclose()
+  vim.cmd.copen()
+end)
+leader("qq", "Close list", function() list_command("lclose", "cclose") end)
+
+for key, cmds in pairs({
+  gC = { "ll", "cc" },
+  gn = { "lnext", "cnext" },
+  gN = { "lnfile", "cnfile" },
+  gp = { "lprevious", "cprevious" },
+  gP = { "lpfile", "cpfile" },
+}) do
+  map("n", key, function()
+    list_command(cmds[1], cmds[2])
+    vim.cmd("normal! zz")
+  end, silent)
+end
+
+leader("tn", "New tab", "<cmd>tabnew<CR>")
+leader("tm", "Move tab", ":tabmove ")
+leader("tq", "Close tab", "<cmd>tabclose<CR>")
+leader("jc", "Current buffer directory", "<cmd>e %:p:h<CR>")
+leader("jn", "Notes", "<cmd>e .notes<CR>")
+leader("jr", "Root directory", "<cmd>e .<CR>")
+
+-- Search
+local function populate_qf(cmd, efm)
+  vim.fn.setqflist({}, " ", { lines = vim.fn.systemlist(cmd), efm = efm })
+  vim.cmd.copen()
 end
 
 vim.api.nvim_create_user_command("CommandToQf", function(opts)
-  populate_qf(opts.args)
+  populate_qf(opts.args, "%f")
 end, { nargs = 1 })
 
-vim.g.which_key_map.q = {
-  name = "☰ QUICKFIX / LOCLIST",
-  C = "copy loclist to quickfix",
-  q = "quit",
-  r = "reset diagnostic & drop loclist",
-  d = "diagnostic to loclist",
-}
-
-map("n", "<leader>qr", function()
-  vim.diagnostic.reset()
-  vim.fn.setqflist({})
-end, { noremap = true, silent = true })
-
-map("n", "<leader>qd", function()
-  vim.diagnostic.setloclist()
-end, { noremap = true, silent = true })
-
-map("n", "<leader>qC", function()
-  vim.fn.setqflist(vim.fn.getloclist(0))
-  vim.cmd("lclose")
-  vim.cmd("copen")
-end, { noremap = true, silent = true })
-
-map("n", "<leader>qq", function()
-  if is_loclist_open() then
-    vim.cmd("lclose")
-  else
-    vim.cmd("cclose")
-  end
-end, { noremap = true, silent = true })
-
-map("n", "gC", function()
-  if is_loclist_open() then
-    vim.cmd("ll")
-  else
-    vim.cmd("cc")
-  end
-  vim.cmd("normal! zz")
-end, { noremap = true, silent = true })
-
-map("n", "gn", function()
-  if is_loclist_open() then
-    vim.cmd("lnext")
-  else
-    vim.cmd("cnext")
-  end
-  vim.cmd("normal! zz")
-end, { noremap = true, silent = true })
-
-map("n", "gN", function()
-  if is_loclist_open() then
-    vim.cmd("lnfile")
-  else
-    vim.cmd("cnfile")
-  end
-  vim.cmd("normal! zz")
-end, { noremap = true, silent = true })
-
-map("n", "gp", function()
-  if is_loclist_open() then
-    vim.cmd("lprevious")
-  else
-    vim.cmd("cprevious")
-  end
-  vim.cmd("normal! zz")
-end, { noremap = true, silent = true })
-
-map("n", "gP", function()
-  if is_loclist_open() then
-    vim.cmd("lpfile")
-  else
-    vim.cmd("cpfile")
-  end
-  vim.cmd("normal! zz")
-end, { noremap = true, silent = true })
-
--- ========== TAB ==========
-vim.g.which_key_map.t = { name = "☰ TAB", n = "new", m = "move", q = "quit" }
-map("n", "<leader>tn", "<cmd>tabnew<CR>", { noremap = true, silent = true })
-map("n", "<leader>tm", ":tabmove ", { noremap = true, silent = true })
-map("n", "<leader>tq", "<cmd>tabclose<CR>", { noremap = true, silent = true })
-
--- ========== JUMP ==========
-vim.g.which_key_map.j = { name = "☰ JUMP", c = "Current buffer dir", n = "Notes", r = "Root dir" }
-map("n", "<leader>jc", "<cmd>e %:p:h<CR>", { noremap = true, silent = true })
-map("n", "<leader>jn", "<cmd>e .notes<CR>", { noremap = true, silent = true })
-map("n", "<leader>jr", "<cmd>e .<CR>", { noremap = true, silent = true })
-
--- ========== SEARCH helpers ==========
-local function input_str(prompt)
-  vim.fn.inputsave()
-  local s = vim.fn.input(prompt)
-  vim.fn.inputrestore()
-  vim.fn.setreg("i", s)
-  return s
-end
-
-local function vim_escape(str, symbols_to_escape)
-  local symbols = symbols_to_escape or ""
-  local out = str or ""
-  -- mimic your Vimscript special-case for single quote
-  if symbols:find("'", 1, true) then
-    symbols = symbols:gsub("'", "")
-    out = out:gsub("'", "''")
-  end
-  return vim.fn.escape(out, symbols)
-end
-
-local function hist_add_n_run(cmd)
-  vim.fn.histadd("cmd", cmd)
-  vim.cmd(cmd)
-end
-
-local function visual_to_reg_i()
-  local mode_now = vim.api.nvim_get_mode().mode
-  if mode_now ~= 'v' and mode_now ~= 'V' and mode_now ~= "\22" then
-    error("visual_to_reg_i() must be called from visual mode")
-  end
-
-  local ok = pcall(vim.cmd, [[silent normal! "iy]])
-  if not ok then
-    error("Failed to yank visual selection into register i")
-  end
-
-  local txt = vim.fn.getreg("i"):gsub("\n+$", "")
-  vim.fn.setreg("i", txt)
-  return txt
-end
-
--- :Rg command (fzf.vim)
 vim.api.nvim_create_user_command("Rg", function(opts)
-  local base = "rg --column --line-number --no-heading --hidden --sort=path "
-  local fzf_cmd = base .. "--color=always " .. opts.args
+  local base = "rg --column --line-number --with-filename --no-heading --hidden "
   local ok = pcall(function()
-    return vim.fn["fzf#vim#grep"](fzf_cmd, 1, vim.fn["fzf#vim#with_preview"](), 0)
+    vim.fn["fzf#vim#grep"](base .. "--color=always " .. opts.args, 1, vim.fn["fzf#vim#with_preview"](), 0)
   end)
   if not ok then
-    populate_qf(base .. opts.args)
+    populate_qf(base .. opts.args, "%f:%l:%c:%m")
   end
-end, { nargs = "+", bang = true, complete = "dir" })
+end, {
+  nargs = "+",
+  bang = true,
+  -- Built-in -complete=dir expands %, # and <cword> inside quoted patterns.
+  complete = function(arg) return vim.fn.getcompletion(arg, "dir") end,
+})
 
-vim.g.which_key_map.s = {
-  name = "☰ SEARCH",
-  P = '"+" globally',
-  b = "buffers",
-  c = "custom Rg opts",
-  e = "exact",
-  f = "files",
-  h = "history",
-  l = "exact Locally",
-  p = '"+" locally',
-  r = "Rg regex with PCRE2",
-  t = "tags",
-  w = "exact words",
-}
+leader("sb", "Buffers", "<cmd>Buffers<CR>")
+leader("sf", "Files", "<cmd>FZF<CR>")
+leader("sh", "History", "<cmd>History<CR>")
+leader("st", "Tags", "<cmd>Tags<CR>")
 
-vim.g.sym_to_escape_for_rg = [[$#%\"`]]
-vim.g.sym_to_escape_for_rg_regex = [[#%"']]
-vim.g.sym_to_escape_for_buffer_search = "/\\"
+local function search_text(prompt)
+  if vim.fn.mode() ~= "n" then
+    vim.cmd([[silent normal! "iy]])
+    return (vim.fn.getreg("i"):gsub("\n+$", ""))
+  end
+  vim.fn.inputsave()
+  local text = vim.fn.input(prompt .. ": ")
+  vim.fn.inputrestore()
+  return text
+end
 
-map("n", "<leader>sb", "<cmd>Buffers<CR>", { noremap = true, silent = true })
-map("n", "<leader>sf", "<cmd>FZF<CR>", { noremap = true, silent = true })
-map("n", "<leader>sh", "<cmd>History<CR>", { noremap = true, silent = true })
-map("n", "<leader>st", "<cmd>Tags<CR>", { noremap = true, silent = true })
+leader("sl", "Exact in buffer", function()
+  local text = search_text("exact")
+  if text == "" then return end
+  text = vim.fn.escape(text, "/\\")
+  vim.fn.setreg("i", (text:gsub("\n", "\\n")))
+  vim.fn.feedkeys("/\\C\\V" .. vim.keycode("<C-r><C-o>i"), "n")
+end, true)
 
--- exact search locally (opens "/" prompt, no <CR> just like your original)
-map("n", "<leader>sl", function()
-  local s = input_str("exact: ")
-  local esc = vim_escape(s, vim.g.sym_to_escape_for_buffer_search)
-  vim.fn.setreg("i", esc)
-  feed("/\\C\\V" .. esc, "n")
-end, { noremap = true })
+for key, spec in pairs({
+  sc = { label = "Custom Rg options", prompt = "search", flags = "-S", edit = true },
+  sr = { label = "PCRE2 regex", prompt = "regex", flags = "--pcre2", edit = true },
+  se = { label = "Exact", prompt = "exact", flags = "-F" },
+  sw = { label = "Exact words", prompt = "words", flags = "-F -w" },
+}) do
+  leader(key, spec.label, function()
+    local text = search_text(spec.prompt)
+    if text == "" then return end
+    local multiline = text:find("\n", 1, true)
+    local prefix = "--no-ignore-vcs " .. spec.flags .. (multiline and " -U" or "") .. " -- "
+    if spec.edit then
+      -- Paste literally so tabs and other input are never executed as keys.
+      vim.fn.setreg("i", (text:gsub("\n", "\\n")))
+      vim.fn.feedkeys(":Rg " .. prefix .. vim.keycode("<C-r><C-o>=shellescape(@i)<CR>"), "n")
+    else
+      vim.fn.setreg("i", text)
+      local args = prefix .. vim.fn.shellescape(text)
+      -- Literal newlines are safe in structured arguments, but not in Ex history.
+      if not multiline then vim.fn.histadd("cmd", "Rg " .. args) end
+      vim.cmd.Rg({ args = { args } })
+    end
+  end, key ~= "sc")
+end
 
-map("x", "<leader>sl", function()
-  local s = visual_to_reg_i()
-  local esc = vim_escape(s, vim.g.sym_to_escape_for_buffer_search)
-  vim.fn.setreg("i", esc)
-  feed("<Esc>/\\C\\V" .. esc, "n")
-end, { noremap = true })
-
--- custom opts (opens ":" prompt with command prefilled, no <CR>)
-map("n", "<leader>sc", function()
-  local s = input_str("search: ")
-  local esc = vim_escape(s, vim.g.sym_to_escape_for_rg)
-  vim.fn.setreg("i", esc)
-
-  local cmd = ('Rg --no-ignore-vcs -S -- "%s"'):format(esc)
-  vim.fn.histadd("cmd", cmd)
-  feed(":" .. cmd, "n")
-end, { noremap = true })
-
--- regex (opens ":" prompt prefilled, no <CR>)
-map("n", "<leader>sr", function()
-  local s = input_str("regex: ")
-  local esc = vim_escape(s, vim.g.sym_to_escape_for_rg_regex)
-  vim.fn.setreg("i", esc)
-
-  local cmd = ('Rg --no-ignore-vcs --pcre2 -- "%s"'):format(esc)
-  vim.fn.histadd("cmd", cmd)
-  feed(":" .. cmd, "n")
-end, { noremap = true })
-
-map("x", "<leader>sr", function()
-  local s = visual_to_reg_i()
-  local esc = vim_escape(s, vim.g.sym_to_escape_for_rg_regex)
-  vim.fn.setreg("i", esc)
-
-  local cmd = ('Rg --no-ignore-vcs --pcre2 -- "%s"'):format(esc)
-  vim.fn.histadd("cmd", cmd)
-  feed("<Esc>:" .. cmd, "n")
-end, { noremap = true })
-
--- exact (runs immediately)
-map("n", "<leader>se", function()
-  local s = input_str(" exact: ")
-  local esc = vim_escape(s, vim.g.sym_to_escape_for_rg)
-  vim.fn.setreg("i", esc)
-
-  local cmd = ('Rg --no-ignore-vcs -F -- "%s"'):format(esc)
-  hist_add_n_run(cmd)
-end, { noremap = true, silent = true })
-
-map("x", "<leader>se", function()
-  local s = visual_to_reg_i()
-  local esc = vim_escape(s, vim.g.sym_to_escape_for_rg)
-  vim.fn.setreg("i", esc)
-
-  local cmd = ('Rg --no-ignore-vcs -F -- "%s"'):format(esc)
-  hist_add_n_run(cmd)
-end, { noremap = true, silent = true })
-
--- exact words (runs immediately)
-map("n", "<leader>sw", function()
-  local s = input_str(" words: ")
-  local esc = vim_escape(s, vim.g.sym_to_escape_for_rg)
-  vim.fn.setreg("i", esc)
-
-  local cmd = ('Rg --no-ignore-vcs -F -w -- "%s"'):format(esc)
-  hist_add_n_run(cmd)
-end, { noremap = true, silent = true })
-
-map("x", "<leader>sw", function()
-  local s = visual_to_reg_i()
-  local esc = vim_escape(s, vim.g.sym_to_escape_for_rg)
-  vim.fn.setreg("i", esc)
-
-  local cmd = ('Rg --no-ignore-vcs -F -w -- "%s"'):format(esc)
-  hist_add_n_run(cmd)
-end, { noremap = true, silent = true })
-
--- ========== LANGUAGE ==========
-local language_map = { name = "☰ LANGUAGE" }
-language_map.m = { name = "☰ Make", q = "Quick", a = "All" }
-language_map.m.Q = { name = "☰ Quickfix", Q = "Quick", A = "All" }
-
-language_map.a = { name = "☰ Add", i = "import", w = "word" }
-map("n", "<leader>law", "<cmd>SpellingAddWord<CR>", { noremap = true, silent = true })
-
-language_map.f = { name = "☰ Fix", f = "format" }
-map("n", "<leader>lff", function() require("conform").format() end, { noremap = true, silent = true })
-
-map("n", "<leader>lfi", function()
-    require("conform").format({ formatters = { "isort" } })
-end, { noremap = true, silent = true })
-
-vim.g.which_key_map.l = language_map
-
--- ========== BUFFERS ==========
-vim.g.which_key_map.b = { name = "☰ BUFFERS", q = "quit all" }
-map("n", "<leader>bq", "<cmd>Bdelete hidden<CR>", { noremap = true, silent = true })
-
--- ========== COMMANDS ==========
-vim.g.which_key_map.c = {
-  name = "☰ COMMANDS",
-  f = "copy file",
-  p = "copy file path",
-  t = "Trim whitespaces",
-  R = "Refresh buffers & regenerate local tags",
-  T = "refresh outer Tags",
-}
-
-map("n", "<leader>cp", function()
-  local p = vim.fn.expand("%")
-  vim.fn.setreg("0", p)
-  vim.fn.setreg("+", p)
-end, { noremap = true, silent = true })
-
-map("n", "<leader>cP", function()
-  local p = vim.fn.expand("%") .. ":" .. tostring(vim.fn.line("."))
-  vim.fn.setreg("0", p)
-  vim.fn.setreg("+", p)
-end, { noremap = true, silent = true })
-
-map("n", "<leader>ct", "<cmd>%s/\\s\\+$//g<CR>", { noremap = true, silent = true })
-
--- which-key registration + leader popup mappings
-pcall(function()
-  vim.fn["which_key#register"]("<Space>", "g:which_key_map")
+leader("lff", "Format", function() require("conform").format() end)
+leader("lfi", "Sort imports", function()
+  require("conform").format({ formatters = { "isort" } })
 end)
+leader("bq", "Delete hidden buffers", "<cmd>Bdelete hidden<CR>")
 
-map("n", "<leader>", "<cmd>WhichKey '<Space>'<CR>", { noremap = true, silent = true })
-map("x", "<leader>", "<cmd>WhichKeyVisual '<Space>'<CR>", { noremap = true, silent = true })
+local function copy_path(with_line)
+  local path = vim.fn.expand("%")
+  if with_line then path = path .. ":" .. vim.fn.line(".") end
+  vim.fn.setreg("0", path)
+  vim.fn.setreg("+", path)
+end
+
+leader("cp", "Copy file path", function() copy_path(false) end)
+leader("cP", "Copy file path and line", function() copy_path(true) end)
+leader("ct", "Trim trailing whitespace", "<cmd>%s/\\s\\+$//g<CR>")
+
+vim.fn["which_key#register"]("<Space>", normal, "n")
+vim.fn["which_key#register"]("<Space>", visual, "v")
+map("n", "<leader>", "<cmd>WhichKey '<Space>'<CR>", silent)
+-- Leave Visual mode so which-key's gv restores the current selection.
+map("x", "<leader>", ":WhichKeyVisual '<Space>'<CR>", silent)

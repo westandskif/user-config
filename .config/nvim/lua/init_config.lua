@@ -73,10 +73,6 @@ vim.g.tagbar_foldlevel = 0
 vim.g.tagbar_autoclose = 1
 vim.g.tagbar_sort = 0
 
--- Context settings
-vim.g.context_enabled = 0
-vim.g.context_presenter = "preview"
-
 -- Quickfix settings
 vim.g.qf_modifiable = 1
 vim.g.qf_join_changes = 1

@@ -3,14 +3,12 @@
 set -o nounset
 set -o errexit
 
-# echo "INSTALLING SYSTEM LIBRARIES"
-# brew install aspell ripgrep fd fzf bat jq bash gnu-getopt
-
 installed_packages=$(brew list --installed-on-request)
 system_packages=(
     "aspell"
     "ripgrep"
     "fd"
+    "tree-sitter-cli"
     "fzf"
     "bat"
     "jq"

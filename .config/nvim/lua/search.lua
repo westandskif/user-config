@@ -20,7 +20,7 @@ function M.setup()
 
   -- FZF default options
   vim.env.FZF_DEFAULT_OPTS = '--bind ctrl-a:select-all,ctrl-f:preview-page-down,ctrl-b:preview-page-up --ansi'
-  vim.env.FZF_DEFAULT_COMMAND = 'fd --type f --hidden --ignore-file=.ignore'
+  vim.env.FZF_DEFAULT_COMMAND = 'fd --type f --hidden'
 
   -- FZF preview window
   vim.g.fzf_preview_window = { 'right,50%', '?' }

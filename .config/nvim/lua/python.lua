@@ -1,16 +1,5 @@
 local M = {}
 
--- Python indentation settings
-vim.api.nvim_create_autocmd("FileType", {
-  pattern = "python",
-  callback = function()
-    vim.opt_local.shiftwidth = 4
-    vim.opt_local.tabstop = 4
-    vim.opt_local.softtabstop = 4
-    vim.opt_local.expandtab = true
-  end,
-})
-
 local function path_as_import(path, name)
   path = path:gsub("/", ".")
   path = path:gsub("%.py$", "")
@@ -72,67 +61,44 @@ function M.auto_import(name)
   }))
 end
 
-local function on_lint_finish(callback)
-    local poll = require("fidget.poll")
-    local lint = require("lint")
+function M.lint(name)
+  local lint = require("lint")
+  local win = vim.api.nvim_get_current_win()
+  local buf = vim.api.nvim_get_current_buf()
+  lint.try_lint(name)
 
-    local poller = poll.Poller {
-        name = "Linting",
-        poll = function()
-            local linters = lint.get_running()
-            if #linters > 0 then
-                return true
-            else
-                pcall(callback)
-                return false
-            end
-        end
-    }
-
-    poller:start_polling(25)
-end
-local function try_lint(prg)
-    local callback = function()
-        vim.diagnostic.setloclist()
-    end
-    require("lint").try_lint(prg)
-    on_lint_finish(callback)
+  local poller = require("fidget.poll").Poller {
+    name = "Linting",
+    poll = function()
+      if not vim.api.nvim_win_is_valid(win) or vim.api.nvim_win_get_buf(win) ~= buf then
+        return false
+      end
+      if vim.list_contains(lint.get_running(buf), name) then return true end
+      vim.diagnostic.setloclist({
+        namespace = lint.get_namespace(name),
+        winnr = win,
+        open = vim.api.nvim_get_current_win() == win,
+      })
+      return false
+    end,
+  }
+  poller:start_polling(25)
 end
 
--- Python-specific settings and keymaps
-function M.setup()
-    local python_group = vim.api.nvim_create_augroup('PythonSpecifics', { clear = true })
+vim.g.python_pep8_indent_searchpair_timeout = 20
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "python",
+  callback = function(args)
+    vim.bo[args.buf].shiftwidth = 4
+    vim.bo[args.buf].tabstop = 4
+    vim.bo[args.buf].softtabstop = 4
+    vim.bo[args.buf].expandtab = true
 
-    vim.api.nvim_create_autocmd('FileType', {
-        group = python_group,
-        pattern = 'python',
-        callback = function()
-            local opts = { buffer = true, silent = true }
-
-            -- Quick lint with ruff
-            vim.keymap.set('n', '<localleader>lmq', function()
-                vim.diagnostic.reset()
-                try_lint('ruff')
-            end, opts)
-
-            -- Lint with mypy
-            vim.keymap.set('n', '<localleader>lma', function()
-                vim.diagnostic.reset()
-                try_lint('mypy')
-            end, opts)
-
-            -- Auto import
-            vim.keymap.set('n', '<localleader>lai', function()
-                M.auto_import(vim.fn.expand('<cword>'))
-            end, opts)
-        end,
-    })
-
-    -- Python-specific settings
-    vim.g.python_pep8_indent_searchpair_timeout = 20
-end
-
--- Auto-setup when module is loaded
-M.setup()
+    local opts = { buffer = args.buf, silent = true }
+    vim.keymap.set("n", "<localleader>lmq", "<cmd>lua require('python').lint('ruff')<CR>", opts)
+    vim.keymap.set("n", "<localleader>lma", "<cmd>lua require('python').lint('mypy')<CR>", opts)
+    vim.keymap.set("n", "<localleader>lai", "<cmd>lua require('python').auto_import(vim.fn.expand('<cword>'))<CR>", opts)
+  end,
+})
 
 return M
