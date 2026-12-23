@@ -27,14 +27,16 @@ function M.setup()
 
   -- Set tags from TAG_DIRS environment variable
   local function set_tags()
-    local tag_dirs = vim.fn.systemlist('echo $TAG_DIRS')
-    for _, path in ipairs(tag_dirs) do
-      local current_tags = vim.o.tags
-      if not current_tags:find(path, 1, true) then
-        vim.o.tags = current_tags .. ',' .. path .. '/tags'
+    local raw = vim.env.TAG_DIRS
+    if not raw or raw == "" then
+      return
+    end
+    for path in vim.gsplit(raw, "[:\n]", { trimempty = true }) do
+      local tag_file = path .. "/tags"
+      if not vim.list_contains(vim.opt.tags:get(), tag_file) then
+        vim.opt.tags:append(tag_file)
       end
     end
-    return tag_dirs
   end
 
   -- Call set_tags on VimEnter

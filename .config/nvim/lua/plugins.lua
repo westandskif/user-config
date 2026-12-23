@@ -24,7 +24,7 @@ require("lazy").setup({
   { "majutsushi/tagbar" },
 
   -- Fuzzy finder
-  { "junegunn/fzf", dir = "~/.fzf", build = "./install --all" },
+  { "junegunn/fzf", dir = "/opt/homebrew/opt/fzf" },
   { "junegunn/fzf.vim" },
 
   -- Git

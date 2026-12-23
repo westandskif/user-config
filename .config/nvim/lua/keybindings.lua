@@ -74,7 +74,7 @@ local function leader(keys, label, action, also_visual)
 end
 
 leader("ve", "Edit configs", "<cmd>tabnew ~/.config/nvim/lua<CR>")
-leader("vs", "Restart Neovim", "<cmd>restart<CR>")
+leader("vs", "Restart Neovim", "<cmd>restart!<CR>")
 leader("vc", "Save session", "<cmd>mksession! .s.vim<CR>")
 leader("vq", "Save session and quit", "<cmd>mksession! .s.vim<CR><cmd>qa<CR>")
 leader("vr", "Restore session", "<cmd>source .s.vim<CR>")
@@ -131,7 +131,7 @@ end, { nargs = 1 })
 vim.api.nvim_create_user_command("Rg", function(opts)
   local base = "rg --column --line-number --with-filename --no-heading --hidden "
   local ok = pcall(function()
-    vim.fn["fzf#vim#grep"](base .. "--color=always " .. opts.args, 1, vim.fn["fzf#vim#with_preview"](), 0)
+    vim.fn["fzf#vim#grep"](base .. "--color=always " .. opts.args, 1, vim.fn["fzf#vim#with_preview"](), opts.bang and 1 or 0)
   end)
   if not ok then
     populate_qf(base .. opts.args, "%f:%l:%c:%m")
